@@ -1,26 +1,55 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --civic-green: #22c55e;
+  --civic-orange: #f97316;
+  --civic-red: #ef4444;
+  --civic-yellow: #eab308;
+  --civic-blue: #3b82f6;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #030712;
+  color: #f9fafb;
+}
+
+.severity-critical { color: #ef4444; }
+.severity-high { color: #f97316; }
+.severity-medium { color: #eab308; }
+.severity-low { color: #22c55e; }
+
+.badge-critical { background: #450a0a; color: #fca5a5; border: 1px solid #ef4444; }
+.badge-high { background: #431407; color: #fdba74; border: 1px solid #f97316; }
+.badge-medium { background: #422006; color: #fde047; border: 1px solid #eab308; }
+.badge-low { background: #052e16; color: #86efac; border: 1px solid #22c55e; }
+
+.status-reported { background: #1e3a5f; color: #93c5fd; border: 1px solid #3b82f6; }
+.status-verified { background: #1a1a2e; color: #c4b5fd; border: 1px solid #8b5cf6; }
+.status-in_progress { background: #422006; color: #fdba74; border: 1px solid #f97316; }
+.status-resolved { background: #052e16; color: #86efac; border: 1px solid #22c55e; }
+
+.glass-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+}
+
+.pulse-dot {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .3; }
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #22c55e, #3b82f6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
