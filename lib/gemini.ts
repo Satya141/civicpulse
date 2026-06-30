@@ -23,6 +23,41 @@ const RESOLUTION_DAYS: Record<IssueCategory, Record<IssueSeverity, number>> = {
   other: { critical: 3, high: 7, medium: 14, low: 30 },
 };
 
+export function analyzeIssueWithKeywords(description: string): AIAnalysis {
+  const text = description.toLowerCase();
+
+  const category: IssueCategory = (() => {
+    if (/pothole|pot.hole/.test(text)) return 'pothole';
+    if (/water|leak|pipe|burst/.test(text)) return 'water_leakage';
+    if (/light|streetlight|street.light|lamp/.test(text)) return 'streetlight';
+    if (/garbage|trash|waste|litter|rubbish|dump/.test(text)) return 'garbage';
+    if (/sewage|sewer|drain|drainage/.test(text)) return 'sewage';
+    if (/encroach|illegal.construct|illegal.build|occupy|obstruct/.test(text)) return 'encroachment';
+    if (/road|pavement|crack|surface/.test(text)) return 'road_damage';
+    return 'other';
+  })();
+
+  const severity: IssueSeverity = (() => {
+    if (/accident|danger|injur|emergency|critical|severe/.test(text)) return 'critical';
+    if (/deep|large|major|burst|flood|week|days|urgent/.test(text)) return 'high';
+    return 'medium';
+  })();
+
+  const auth = HYDERABAD_AUTHORITIES[category] || HYDERABAD_AUTHORITIES.other;
+
+  return {
+    category,
+    severity,
+    confidence: 0.85,
+    description: `${category.replace(/_/g, ' ')} issue reported. Keyword-based classification used.`,
+    estimatedResolutionDays: RESOLUTION_DAYS[category]?.[severity] || 7,
+    authority: auth.authority,
+    authorityContact: auth.contact,
+    suggestedAction: `Please inspect and resolve the reported ${category.replace(/_/g, ' ')} issue at the mentioned location.`,
+    tags: [category.replace(/_/g, '-'), 'civic-issue', 'hyderabad'],
+  };
+}
+
 export async function analyzeIssueWithGemini(
   description: string,
   imageBase64?: string,
