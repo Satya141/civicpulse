@@ -103,9 +103,12 @@ export default function ReportPage() {
   };
 
   const toggleVoiceInput = (target: 'title' | 'description') => {
+    console.log('[Voice] toggleVoiceInput called', { target, voiceState, voiceLang });
+
     // User clicked Stop — don't wait for onend, act immediately
     if (voiceState?.target === target && voiceState.status === 'recording') {
       const raw = rawTranscriptRef.current;
+      console.log('[Voice] stopping recording, accumulated raw transcript:', JSON.stringify(raw));
       // Detach all handlers first so no stale callbacks fire after we act
       if (recognitionRef.current) {
         recognitionRef.current.onresult = null;
@@ -124,6 +127,11 @@ export default function ReportPage() {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    console.log('[Voice] SpeechRecognition API check —',
+      'SpeechRecognition:', !!(window as any).SpeechRecognition,
+      'webkitSpeechRecognition:', !!(window as any).webkitSpeechRecognition,
+      'SR available:', !!SR
+    );
     if (!SR) {
       setError('Voice input requires Chrome or Edge browser.');
       return;
@@ -139,13 +147,17 @@ export default function ReportPage() {
     recognition.continuous = true;   // keep listening until user clicks Stop
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
+    console.log('[Voice] recognition configured — lang:', recognition.lang, 'continuous:', recognition.continuous, 'interimResults:', recognition.interimResults);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     recognition.onresult = (event: any) => {
+      console.log('[Voice] onresult fired — resultIndex:', event.resultIndex, 'total results:', event.results.length);
       let interim = '';
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const t: string = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
+        const isFinal = event.results[i].isFinal;
+        console.log('[Voice] result[' + i + ']:', JSON.stringify(t), 'isFinal:', isFinal, 'confidence:', event.results[i][0].confidence);
+        if (isFinal) {
           rawTranscriptRef.current = rawTranscriptRef.current
             ? rawTranscriptRef.current + ' ' + t.trim()
             : t.trim();
@@ -153,11 +165,13 @@ export default function ReportPage() {
           interim += t;
         }
       }
+      console.log('[Voice] rawTranscript so far:', JSON.stringify(rawTranscriptRef.current), 'interim:', JSON.stringify(interim));
       setInterimText(interim);
     };
 
     // onend fires after recognition.stop() — translate the full accumulated text
     recognition.onend = () => {
+      console.log('[Voice] onend fired — rawTranscript:', JSON.stringify(rawTranscriptRef.current));
       setInterimText('');
       if (rawTranscriptRef.current) {
         translateAndSet(rawTranscriptRef.current, target);
@@ -168,8 +182,12 @@ export default function ReportPage() {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     recognition.onerror = (event: any) => {
+      console.log('[Voice] onerror fired — error:', event.error, 'message:', (event as any).message ?? '(none)');
       // 'aborted' is fired when we call abort() ourselves — don't treat as an error
-      if (event.error === 'aborted') return;
+      if (event.error === 'aborted') {
+        console.log('[Voice] onerror: aborted (expected — triggered by stop button), ignoring');
+        return;
+      }
       setVoiceState(null);
       if (event.error === 'not-allowed') {
         setError('Microphone permission denied — click the 🔒 in the address bar and allow mic.');
@@ -181,9 +199,12 @@ export default function ReportPage() {
     };
 
     recognitionRef.current = recognition;
+    console.log('[Voice] calling recognition.start() — lang:', recognition.lang);
     try {
       recognition.start();
+      console.log('[Voice] recognition.start() returned without throwing — recognition is active');
     } catch (e: any) {
+      console.log('[Voice] recognition.start() threw:', e?.message ?? String(e));
       setVoiceState(null);
       setError('Could not start mic: ' + (e?.message ?? String(e)));
     }
@@ -194,10 +215,11 @@ export default function ReportPage() {
 
   const MicBtn = ({ target }: { target: 'title' | 'description' }) => {
     const s = micStatus(target);
+    console.log('[Voice] MicBtn render —', { target, status: s, disabled: s === 'translating' });
     return (
       <button
         type="button"
-        onClick={() => toggleVoiceInput(target)}
+        onClick={() => { console.log('[Voice] MicBtn onClick fired', { target, status: s }); toggleVoiceInput(target); }}
         disabled={s === 'translating'}
         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border ${
           s === 'recording'   ? 'bg-red-500/20 text-red-400 border-red-500/30' :
